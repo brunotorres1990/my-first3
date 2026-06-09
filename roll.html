@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Белбин · Тест + Конструктор команд</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            background: #eef2f5;
+            min-height: 100vh;
+            padding: 30px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .preview-card {
+            background: linear-gradient(145deg, #ffffff, #f5f2ea);
+            border-radius: 48px;
+            width: 320px;
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+            border: 1px solid #ffdeae;
+        }
+
+        .preview-card:hover { transform: translateY(-6px); background: #fffbf0; }
+        .preview-icon { font-size: 4rem; margin-bottom: 16px; }
+        .preview-title { font-size: 1.8rem; font-weight: 800; background: linear-gradient(135deg, #1f4e6e, #2b7a4b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .preview-desc { color: #5a6e7a; margin-top: 12px; }
+
+        .fullscreen-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fefaf0;
+            z-index: 2000;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .fullscreen-modal.active { display: block; }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+            border-bottom: 3px solid #ffcd94;
+            padding-bottom: 12px;
+            position: sticky;
+            top: 0;
+            background: #fefaf0;
+            z-index: 10;
+            padding-top: 8px;
+        }
+        .modal-header h2 { font-size: 1.5rem; background: linear-gradient(135deg, #1f4e6e, #2b7a4b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .close-modal {
+            background: #e2e8f0;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.1s;
+            color: #2c4b36;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-modal:hover { background: #cbd5e1; transform: scale(0.96); }
+        .modal-content { max-width: 1400px; margin: 0 auto; }
+
+        /* ДВУХКОЛОНОЧНАЯ СЕТКА */
+        .team-builder-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+        
+        /* ЛЕВАЯ ПАНЕЛЬ — ВСЕ РОЛИ (кликабельные) */
+        .roles-sidebar {
+            flex: 0 0 280px;
+            background: rgba(255, 255, 245, 0.98);
+            border-radius: 32px;
+            padding: 20px 16px;
+            border: 1px solid #ffdeae;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+        
+        @media (min-width: 1000px) {
+            .roles-sidebar {
+                position: sticky;
+                top: 20px;
+                max-height: calc(100vh - 100px);
+                overflow-y: auto;
+            }
+        }
+        
+        .roles-sidebar h3 {
+            font-size: 1.1rem;
+            color: #2c4b36;
+            margin-bottom: 16px;
+            text-align: center;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #ffcd94;
+        }
+        
+        .roles-sidebar-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .role-card-sidebar {
+            background: white;
+            border-radius: 16px;
+            padding: 10px 12px;
+            border-left: 4px solid #ffae5a;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            touch-action: manipulation;
+        }
+        .role-card-sidebar:active { transform: scale(0.98); background: #fff5e6; }
+        .role-icon-sidebar { font-size: 1.3rem; }
+        .role-name-sidebar { font-weight: 700; font-size: 0.85rem; color: #1f3b4a; flex: 1; }
+        .role-info-icon-sidebar {
+            width: 24px;
+            height: 24px;
+            background: #9aaebf;
+            color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+            cursor: help;
+            flex-shrink: 0;
+        }
+        .role-info-icon-sidebar:hover { background: #ffae5a; }
+        
+        /* ПРАВАЯ ПАНЕЛЬ — КЕЙСЫ */
+        .cases-container {
+            flex: 1;
+            min-width: 260px;
+        }
+        
+        .case-list {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        /* тест со слайдерами */
+        .test-section { background: #fffbf2; border-radius: 36px; padding: 20px; border: 1px solid #ffe0b3; box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+        .question-row { margin-bottom: 32px; border-bottom: 1px solid #ffe0b3; padding-bottom: 20px; }
+        .question-text { font-weight: 700; font-size: 1rem; margin-bottom: 14px; color: #2c4b36; }
+        .slider-item { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .slider-label { width: 36px; font-weight: 600; color: #c97e2a; }
+        .slider-text { flex: 2; min-width: 160px; font-size: 0.85rem; color: #2c4b36; }
+        input[type="range"] { flex: 1; min-width: 120px; cursor: pointer; }
+        .slider-value { width: 40px; text-align: center; font-weight: bold; background: #e9e2d0; border-radius: 30px; padding: 2px; font-size: 0.85rem; }
+        .section-sum { margin-top: 10px; font-weight: bold; text-align: right; color: #2b7a4b; }
+
+        /* кейсы */
+        .case-item {
+            background: white;
+            border-radius: 28px;
+            padding: 18px;
+            border: 1px solid #ffe0b0;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+        }
+        .case-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px; gap: 8px; }
+        .case-title { font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #1f3b4a; }
+        .case-status { font-size: 0.7rem; font-weight: 600; padding: 4px 10px; border-radius: 40px; }
+        .status-open { background: #ffedd5; color: #c97e2a; }
+        .status-solved { background: #d1fae5; color: #15803d; }
+        .case-detail { background: #faf7ef; border-radius: 20px; padding: 12px; margin: 12px 0; font-size: 0.85rem; border-left: 4px solid #ffae5a; color: #3a5a6e; }
+        .case-detail p { margin: 4px 0; }
+        .progress-bar-container { margin: 12px 0; background: #e9e2d0; border-radius: 30px; height: 6px; overflow: hidden; }
+        .progress-bar { background: #ffae5a; height: 100%; width: 0%; border-radius: 30px; transition: width 0.3s; }
+        .team-list {
+            background: #ecf3e5;
+            border-radius: 24px;
+            padding: 12px;
+            min-height: 70px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin: 12px 0;
+            border: 1px solid #bbcfae;
+        }
+        .team-badge {
+            background: #ffe0b3;
+            border-radius: 50px;
+            padding: 4px 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            color: #3a5a2a;
+        }
+        .remove-role-btn {
+            background: none;
+            border: none;
+            color: #c97e2a;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 0 4px;
+            font-weight: bold;
+            box-shadow: none;
+        }
+        .remove-role-btn:hover { color: #b91c1c; transform: none; background: none; }
+        .action-buttons { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+        button { background: #ffae5a; border: none; padding: 6px 16px; border-radius: 60px; font-weight: 600; cursor: pointer; font-size: 0.8rem; color: #1a2a1a; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        button:hover { background: #f39c2e; transform: scale(0.96); }
+        .feedback-case {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            padding: 10px 14px;
+            border-radius: 20px;
+            background: #f0f4f9;
+            border-left: 4px solid #ffae5a;
+            color: #2c4b36;
+        }
+        .result-area {
+            margin-top: 24px;
+            background: #fff3e0;
+            border-radius: 32px;
+            padding: 20px;
+            border: 2px solid #ffcd94;
+            color: #2c4b36;
+        }
+        .core-badges { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+        hr { margin: 16px 0; border-color: #ffdcb0; }
+        .btn-to-team { background: #2b7a4b; color: white; margin-top: 12px; }
+
+        /* КРАСИВОЕ ВСПЛЫВАЮЩЕЕ ОКНО ВЫБОРА КЕЙСА */
+        .case-select-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .case-select-card {
+            background: white;
+            border-radius: 48px;
+            width: 320px;
+            max-width: 90%;
+            padding: 24px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            text-align: center;
+            animation: fadeInUp 0.2s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .case-select-card h4 {
+            font-size: 1.2rem;
+            color: #1f3b4a;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #ffcd94;
+            display: inline-block;
+            padding-bottom: 6px;
+        }
+        .case-option {
+            background: #faf7ef;
+            border-radius: 60px;
+            padding: 12px 16px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #ffe0b0;
+        }
+        .case-option:hover { background: #fff0db; transform: scale(0.98); }
+        .case-option-icon { font-size: 1.5rem; }
+        .case-option-title { font-weight: 700; flex: 1; text-align: left; }
+        .case-option-status { font-size: 0.7rem; padding: 2px 8px; border-radius: 30px; }
+        .case-option-status.already { background: #d1fae5; color: #15803d; }
+        .case-option-status.available { background: #ffedd5; color: #c97e2a; }
+        .cancel-select {
+            margin-top: 16px;
+            background: #e2e8f0;
+            color: #5a6e7a;
+            width: 100%;
+        }
+
+        .global-tooltip {
+            position: fixed;
+            background: #2d3e4e;
+            color: #f0f3f8;
+            font-size: 0.7rem;
+            padding: 8px 12px;
+            border-radius: 14px;
+            max-width: 200px;
+            z-index: 10000;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            border: 1px solid #ffae5a;
+            pointer-events: none;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 800px) {
+            .team-builder-layout { flex-direction: column; }
+            .roles-sidebar { width: 100%; max-height: none; position: relative; top: auto; }
+            .roles-sidebar-grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+            .role-card-sidebar { width: calc(50% - 6px); min-width: 140px; }
+            .fullscreen-modal { padding: 16px; }
+            .modal-header h2 { font-size: 1.2rem; }
+        }
+        @media (max-width: 500px) {
+            .role-card-sidebar { width: 100%; }
+            .slider-text { min-width: 100%; margin-bottom: 4px; }
+            .slider-item { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+<div class="preview-grid">
+    <div class="preview-card" id="openTestBtn">
+        <div class="preview-icon">📋</div>
+        <div class="preview-title">Тест Белбина</div>
+        <div class="preview-desc">Узнай свои 2–3 главные роли</div>
+    </div>
+    <div class="preview-card" id="openTeamBtn">
+        <div class="preview-icon">🧩</div>
+        <div class="preview-title">Помоги собрать команду</div>
+        <div class="preview-desc">3 кейса + добавление ролей кликом</div>
+    </div>
+</div>
+
+<!-- ТЕСТ МОДАЛ -->
+<div id="testModal" class="fullscreen-modal">
+    <div class="modal-header">
+        <h2>📋 Диагностика командных ролей (Белбин)</h2>
+        <button class="close-modal" data-modal="testModal">✕</button>
+    </div>
+    <div class="modal-content" id="testContainer"></div>
+</div>
+
+<!-- КОНСТРУКТОР МОДАЛ -->
+<div id="teamModal" class="fullscreen-modal">
+    <div class="modal-header">
+        <h2>🧩 Конструктор команд — реши 3 бизнес-задачи</h2>
+        <button class="close-modal" data-modal="teamModal">✕</button>
+    </div>
+    <div class="modal-content" id="teamContainer"></div>
+</div>
+
+<script>
+    // ---------- РОЛИ ----------
+    const ROLES_LIST = [
+        { name: "Мотиватор", icon: "🔥", desc: "Драйв, достижение целей, заряжает энергией, берёт ответственность в моменте." },
+        { name: "Реализатор", icon: "⚙️", desc: "Превращает идеи в действия, надёжен, системен, следует плану." },
+        { name: "Аналитик", icon: "📊", desc: "Оценка рисков, логика, объективность, задаёт неудобные вопросы." },
+        { name: "Координатор", icon: "🎯", desc: "Организует, делегирует, слушает, видит сильные стороны команды." },
+        { name: "Душа команды", icon: "🤝", desc: "Сглаживает конфликты, поддерживает дух, эмпатия, связующее звено коллектива." },
+        { name: "Генератор идей", icon: "💡", desc: "Креатив, новые концепции, стратегия, но невнимателен к деталям." },
+        { name: "Специалист", icon: "🔬", desc: "Узкая экспертиза, глубокие знания, уникальный вклад." },
+        { name: "Исследователь ресурсов", icon: "🌍", desc: "Внешние контакты, поиск возможностей, связи, энтузиазм." },
+        { name: "Доводчик", icon: "✅", desc: "Перфекционизм, контроль качества, завершает проекты, внимание к деталям." }
+    ];
+
+    // ---------- ТЕСТ ----------
+    const TEST_SECTIONS = [
+        { text: "1. Что я могу внести в команду:", items: ["Быстро вижу новые возможности", "Легко нахожу общий язык", "Выдаю много идей", "Нахожу людей с энергией", "Довожу планы до конца", "Готов к непопулярности ради результата", "Чувствую, что реально", "Предлагаю альтернативу без предвзятости"] },
+        { text: "2. Мои слабые стороны в команде:", items: ["Мне нужен чёткий порядок", "Слишком мягок к аргументам", "Говорю слишком много", "Мне сложно разделять энтузиазм", "Меня считают властным", "Трудно руководить с передовой", "Увлекаюсь идеями и теряю нить", "Слишком беспокоюсь о деталях"] },
+        { text: "3. Когда я вовлечён в проект:", items: ["Влияю без давления", "Предотвращаю ошибки", "Требую действий", "Вношу нечто оригинальное", "Поддерживаю общие интересы", "Ищу усовершенствования", "Помогаю верным решением", "Организовываю работу"] },
+        { text: "4. Мой подход к групповой работе:", items: ["Лучше узнаю коллег", "Не спорю, если я в меньшинстве", "Нахожу аргументы против", "Заставляю всё работать", "Избегаю очевидного", "Постоянно совершенствую", "Налаживаю контакты", "Интересуюсь всеми мнениями"] },
+        { text: "5. Я получаю удовольствие от работы:", items: ["Анализирую альтернативы", "Нахожу практичные решения", "Создаю хорошие отношения", "Могу влиять на решения", "Схожусь с новаторами", "Убеждаю людей", "Полностью сосредоточен", "Напрягаю воображение"] },
+        { text: "6. В сложной задаче с незнакомцами:", items: ["Ухожу в сторону, чтобы придумать", "Работаю с позитивным человеком", "Разбиваю задачу на части", "Чувство крайней необходимости", "Сохраняю хладнокровие", "Удерживаю цель", "Беру руководство", "Открываю дискуссию"] },
+        { text: "7. В рабочих группах замечаю:", items: ["Нетерпимость к медлительным", "Меня критикуют за аналитику", "Требую качественной работы", "Становлюсь надоедливым", "Трудно начинать без целей", "Не могу объяснить сложное", "Хочу от других того, чего сам не умею", "Не решаюсь спорить"] }
+    ];
+
+    const ROLE_MAPPING = [
+        ["Исследователь ресурсов","Душа команды","Генератор идей","Исследователь ресурсов","Реализатор","Мотиватор","Аналитик","Координатор"],
+        ["Реализатор","Координатор","Мотиватор","Генератор идей","Исследователь ресурсов","Аналитик","Душа команды","Доводчик"],
+        ["Координатор","Доводчик","Мотиватор","Генератор идей","Исследователь ресурсов","Аналитик","Душа команды","Реализатор"],
+        ["Реализатор","Координатор","Мотиватор","Генератор идей","Исследователь ресурсов","Аналитик","Душа команды","Доводчик"],
+        ["Аналитик","Реализатор","Душа команды","Мотиватор","Генератор идей","Исследователь ресурсов","Координатор","Доводчик"],
+        ["Генератор идей","Душа команды","Координатор","Мотиватор","Аналитик","Исследователь ресурсов","Реализатор","Доводчик"],
+        ["Мотиватор","Генератор идей","Реализатор","Душа команды","Аналитик","Исследователь ресурсов","Координатор","Доводчик"]
+    ];
+
+    let sectionValues = Array(7).fill().map(() => Array(8).fill(0));
+    let testResultDisplayed = false;
+
+    function renderTest() {
+        testResultDisplayed = false;
+        const container = document.getElementById("testContainer");
+        let html = `<div class="test-section">`;
+        for(let s=0; s<TEST_SECTIONS.length; s++) {
+            const sec = TEST_SECTIONS[s];
+            html += `<div class="question-row"><div class="question-text">${sec.text}</div>`;
+            for(let i=0; i<sec.items.length; i++) {
+                const val = sectionValues[s][i];
+                html += `
+                    <div class="slider-item">
+                        <div class="slider-label">${String.fromCharCode(97+i)}</div>
+                        <div class="slider-text">${sec.items[i]}</div>
+                        <input type="range" min="0" max="10" step="1" value="${val}" data-section="${s}" data-idx="${i}" class="role-slider">
+                        <span class="slider-value" id="val-${s}-${i}">${val}</span>
+                    </div>
+                `;
+            }
+            html += `<div class="section-sum" id="sum-${s}">Сумма: 0 / 10</div></div>`;
+        }
+        html += `<button id="submitTestBtn" style="background:#ffae5a; color:#1a2a1a; width:100%; padding:12px; border-radius:60px; font-size:1rem; margin-top:20px; font-weight:bold;">🎯 ЗАВЕРШИТЬ ТЕСТ</button>`;
+        html += `<div id="testResultBlock" style="margin-top:24px;"></div></div>`;
+        container.innerHTML = html;
+        
+        for(let s=0; s<7; s++) {
+            for(let i=0; i<8; i++) {
+                const slider = document.querySelector(`.role-slider[data-section="${s}"][data-idx="${i}"]`);
+                if(slider) {
+                    slider.addEventListener('input', (e) => {
+                        let newVal = parseInt(e.target.value);
+                        let oldSum = sectionValues[s].reduce((a,b)=>a+b,0);
+                        let oldVal = sectionValues[s][i];
+                        if(oldSum - oldVal + newVal <= 10) {
+                            sectionValues[s][i] = newVal;
+                            document.getElementById(`val-${s}-${i}`).innerText = newVal;
+                        } else {
+                            slider.value = oldVal;
+                        }
+                        updateSectionSum(s);
+                        if(testResultDisplayed) {
+                            document.getElementById("testResultBlock").innerHTML = "";
+                            testResultDisplayed = false;
+                        }
+                    });
+                }
+            }
+            updateSectionSum(s);
+        }
+        
+        document.getElementById("submitTestBtn")?.addEventListener("click", () => {
+            let valid = true;
+            for(let s=0; s<7; s++) {
+                if(sectionValues[s].reduce((a,b)=>a+b,0) !== 10) {
+                    alert(`В разделе ${s+1} сумма не равна 10. Отрегулируйте слайдеры.`);
+                    valid = false;
+                    break;
+                }
+            }
+            if(!valid) return;
+            
+            const scores = computeScores();
+            const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+            const top3 = sorted.slice(0,3);
+            const resultHtml = `
+                <div class="result-area">
+                    <h3>🧠 Ваш профиль командных ролей</h3>
+                    <div style="margin: 12px 0;">${sorted.map(([r,sc]) => `<div><strong>${r}</strong>: ${sc} баллов</div>`).join('')}</div>
+                    <hr>
+                    <div class="core-badges"><strong>✨ Ваше ядро (2–3 главные роли):</strong><br> 
+                        ${top3.map(([r,sc]) => `<span style="background:#ffae5a; border-radius:40px; padding:4px 14px; display:inline-block; margin:4px;">${r} (${sc})</span>`).join(' ')}
+                    </div>
+                    <button id="gotoTeamFromTest" class="btn-to-team">📌 Перейти в конструктор команд с моими ролями</button>
+                </div>
+            `;
+            document.getElementById("testResultBlock").innerHTML = resultHtml;
+            testResultDisplayed = true;
+            document.getElementById("gotoTeamFromTest")?.addEventListener("click", () => {
+                const coreRoles = top3.map(([r])=>r);
+                document.getElementById("teamModal").classList.add("active");
+                document.getElementById("testModal").classList.remove("active");
+                renderTeamBuilder(coreRoles);
+            });
+        });
+    }
+
+    function updateSectionSum(s) {
+        const sum = sectionValues[s].reduce((a,b)=>a+b,0);
+        const span = document.getElementById(`sum-${s}`);
+        if(span) span.innerText = `Сумма: ${sum} / 10`;
+    }
+
+    function computeScores() {
+        let scores = Object.fromEntries(ROLES_LIST.map(r => [r.name, 0]));
+        for(let s=0; s<7; s++) {
+            for(let i=0; i<8; i++) {
+                let role = ROLE_MAPPING[s][i];
+                if(role && scores[role] !== undefined) scores[role] += sectionValues[s][i];
+            }
+        }
+        return scores;
+    }
+
+    // ---------- КОНСТРУКТОР КОМАНД С КРАСИВЫМ ВЫБОРОМ КЕЙСА ----------
+    const CASES = [
+        { id: "crisis", title: "Кризис: срыв дедлайна", icon: "⏰", desc: "Клиент перенёс срок на 3 дня раньше. Команда вымотана, атмосфера токсичная.", currentTeam: "Аналитик + Специалист", goal: "Восстановить мотивацию, разбить задачи.", neededRoles: ["Мотиватор", "Реализатор", "Душа команды"],
+          diagnostic: { missing: (m) => `❌ ОШИБКА. Отсутствуют: ${m.join(", ")}. Кризис не преодолеть.`, partial: (p) => `⚠️ НЕПОЛНЫЙ СОСТАВ. Есть: ${p.join(", ")}.`, full: "✅ ВЕРНО! Кризис будет преодолён." } },
+        { id: "innov", title: "Инновация: новый продукт", icon: "🚀", desc: "Рынок меняется, нужно создать инновационный сервис.", currentTeam: "Реализатор + Доводчик", goal: "Сгенерировать идею, найти партнёров.", neededRoles: ["Генератор идей", "Исследователь ресурсов", "Аналитик"],
+          diagnostic: { missing: (m) => `❌ ОШИБКА. Отсутствуют: ${m.join(", ")}. Инновация невозможна.`, partial: (p) => `⚠️ НЕПОЛНЫЙ СОСТАВ. Есть: ${p.join(", ")}.`, full: "✅ ВЕРНО! Инновация обречена на успех." } },
+        { id: "routine", title: "Бюрократия: хаос", icon: "📋", desc: "Ошибки в отчётах, срывы сроков, нет стандартов.", currentTeam: "Генератор идей + Координатор", goal: "Навести порядок, внедрить регламенты.", neededRoles: ["Доводчик", "Реализатор"],
+          diagnostic: { missing: (m) => `❌ ОШИБКА. Отсутствуют: ${m.join(", ")}. Хаос сохранится.`, partial: (p) => `⚠️ НЕПОЛНЫЙ СОСТАВ. Есть: ${p.join(", ")}.`, full: "✅ ВЕРНО! Система будет налажена." } }
+    ];
+
+    let teamsState = { crisis: [], innov: [], routine: [] };
+    let activeTooltip = null;
+
+    function showCaseSelectPopup(roleName, triggerElement) {
+        // удаляем старый оверлей если есть
+        const oldOverlay = document.querySelector('.case-select-overlay');
+        if(oldOverlay) oldOverlay.remove();
+        
+        const overlay = document.createElement('div');
+        overlay.className = 'case-select-overlay';
+        const rect = triggerElement.getBoundingClientRect();
+        overlay.innerHTML = `
+            <div class="case-select-card">
+                <h4>➕ ${roleName}</h4>
+                <p style="font-size:0.8rem; margin-bottom:12px;">В какую команду добавить?</p>
+                ${CASES.map(c => {
+                    const alreadyHas = teamsState[c.id].includes(roleName);
+                    return `
+                        <div class="case-option" data-case-id="${c.id}">
+                            <div class="case-option-icon">${c.icon}</div>
+                            <div class="case-option-title">${c.title}</div>
+                            <div class="case-option-status ${alreadyHas ? 'already' : 'available'}">${alreadyHas ? '✓ уже есть' : '➕ добавить'}</div>
+                        </div>
+                    `;
+                }).join('')}
+                <button class="cancel-select">Отмена</button>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        
+        overlay.querySelectorAll('.case-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                const caseId = opt.dataset.caseId;
+                if(!teamsState[caseId].includes(roleName)) {
+                    teamsState[caseId].push(roleName);
+                    renderCases();
+                }
+                overlay.remove();
+            });
+        });
+        overlay.querySelector('.cancel-select').addEventListener('click', () => overlay.remove());
+        overlay.addEventListener('click', (e) => { if(e.target === overlay) overlay.remove(); });
+    }
+
+    function renderTeamBuilder(highlightRoles = []) {
+        const container = document.getElementById("teamContainer");
+        let html = `<div class="team-builder-layout">`;
+        html += `<div class="roles-sidebar"><h3>📌 Доступные роли (нажми, чтобы добавить)</h3><div class="roles-sidebar-grid" id="rolesSidebarGrid">`;
+        for(let role of ROLES_LIST) {
+            const isHighlight = highlightRoles.includes(role.name);
+            html += `<div class="role-card-sidebar" data-role="${role.name}" style="${isHighlight ? 'background:#fff0c0; border-left:4px solid #ff8c42;' : ''}">
+                        <div class="role-icon-sidebar">${role.icon}</div>
+                        <div class="role-name-sidebar">${role.name}</div>
+                        <div class="role-info-icon-sidebar">?</div>
+                    </div>`;
+        }
+        html += `</div></div><div class="cases-container"><div class="case-list" id="casesListTeam"></div></div></div>`;
+        container.innerHTML = html;
+        
+        // тултипы
+        document.querySelectorAll('.role-info-icon-sidebar').forEach(icon => {
+            const card = icon.closest('.role-card-sidebar');
+            const roleName = card?.dataset.role;
+            const role = ROLES_LIST.find(r => r.name === roleName);
+            icon.addEventListener('mouseenter', (e) => {
+                if (activeTooltip) activeTooltip.remove();
+                const tooltip = document.createElement('div');
+                tooltip.className = 'global-tooltip';
+                tooltip.textContent = role?.desc || "";
+                document.body.appendChild(tooltip);
+                activeTooltip = tooltip;
+                const rect = icon.getBoundingClientRect();
+                tooltip.style.left = rect.right + 8 + 'px';
+                tooltip.style.top = rect.top - 8 + 'px';
+                if (rect.right + 8 + tooltip.offsetWidth > window.innerWidth) {
+                    tooltip.style.left = rect.left - tooltip.offsetWidth - 8 + 'px';
+                }
+            });
+            icon.addEventListener('mouseleave', () => { if (activeTooltip) { activeTooltip.remove(); activeTooltip = null; } });
+        });
+        
+        // КЛИК по роли — показываем красивое окно выбора кейса
+        document.querySelectorAll('.role-card-sidebar').forEach(card => {
+            card.addEventListener('click', (e) => {
+                if(e.target.classList.contains('role-info-icon-sidebar')) return;
+                const roleName = card.dataset.role;
+                showCaseSelectPopup(roleName, card);
+            });
+        });
+        
+        renderCases();
+    }
+
+    function renderCases() {
+        const casesContainer = document.getElementById("casesListTeam");
+        if(!casesContainer) return;
+        casesContainer.innerHTML = "";
+        CASES.forEach(c => {
+            const team = teamsState[c.id] || [];
+            const solved = c.neededRoles.every(req => team.includes(req));
+            const progress = Math.round((team.filter(r => c.neededRoles.includes(r)).length / c.neededRoles.length) * 100);
+            const caseDiv = document.createElement("div");
+            caseDiv.className = "case-item";
+            caseDiv.innerHTML = `
+                <div class="case-header"><div class="case-title"><span>${c.icon}</span> ${c.title}</div><div class="case-status ${solved ? 'status-solved' : 'status-open'}">${solved ? '✅ РЕШЕНА' : '⏳ ОЖИДАЕТ'}</div></div>
+                <div class="case-detail"><p><strong>📖 Ситуация:</strong> ${c.desc}</p><p><strong>👥 Уже в команде:</strong> ${c.currentTeam}</p><p><strong>🎯 Цель:</strong> ${c.goal}</p></div>
+                <div class="progress-bar-container"><div class="progress-bar" style="width: ${progress}%;"></div></div>
+                <div class="team-list" data-case="${c.id}">
+                    ${team.map(role => `<div class="team-badge">${getRoleIcon(role)} ${role} <button class="remove-role-btn" data-case="${c.id}" data-role="${role}">✕</button></div>`).join('')}
+                </div>
+                <div class="action-buttons"><button class="check-case-btn" data-case="${c.id}">🔍 Проверить команду</button></div>
+                <div class="feedback-case" id="fb-${c.id}" style="display:none;"></div>
+            `;
+            casesContainer.appendChild(caseDiv);
+            
+            caseDiv.querySelectorAll('.remove-role-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const roleName = btn.dataset.role;
+                    const caseId = btn.dataset.case;
+                    teamsState[caseId] = teamsState[caseId].filter(r => r !== roleName);
+                    renderCases();
+                });
+            });
+            
+            const checkBtn = caseDiv.querySelector('.check-case-btn');
+            checkBtn.addEventListener('click', () => {
+                const team = teamsState[c.id] || [];
+                const present = c.neededRoles.filter(r => team.includes(r));
+                const missing = c.neededRoles.filter(r => !team.includes(r));
+                let verdict = missing.length === 0 ? c.diagnostic.full : (present.length ? c.diagnostic.partial(present) : c.diagnostic.missing(missing));
+                const fb = caseDiv.querySelector(`#fb-${c.id}`);
+                fb.style.display = "block";
+                fb.style.cssText = `margin-top:12px; font-size:0.8rem; padding:10px; border-radius:20px; ${missing.length === 0 ? 'background:#d1fae5; border-left:4px solid #15803d;' : 'background:#ffedd5; border-left:4px solid #c97e2a;'}`;
+                fb.innerHTML = `<strong>📋 ДИАГНОСТИКА:</strong><br>${verdict}`;
+                if(missing.length === 0 && !c._solvedFlag) { c._solvedFlag = true; setTimeout(() => renderCases(), 500); }
+            });
+        });
+    }
+
+    function getRoleIcon(roleName) { const r = ROLES_LIST.find(rr => rr.name === roleName); return r ? r.icon : "🧩"; }
+    function resetTeams() { teamsState = { crisis: [], innov: [], routine: [] }; CASES.forEach(c => delete c._solvedFlag); renderCases(); }
+
+    document.querySelectorAll('.close-modal').forEach(btn => { btn.addEventListener('click', (e) => { document.getElementById(btn.dataset.modal).classList.remove('active'); }); });
+    document.getElementById("openTestBtn").addEventListener("click", () => { sectionValues = Array(7).fill().map(() => Array(8).fill(0)); renderTest(); document.getElementById("testModal").classList.add("active"); });
+    document.getElementById("openTeamBtn").addEventListener("click", () => { renderTeamBuilder([]); document.getElementById("teamModal").classList.add("active"); });
+    const teamHeader = document.querySelector("#teamModal .modal-header");
+    if(teamHeader && !document.getElementById("resetTeamsBtn")) { const btn = document.createElement("button"); btn.id = "resetTeamsBtn"; btn.innerText = "⟳ Сбросить команды"; btn.style.background = "#e2e8f0"; btn.style.marginLeft = "12px"; btn.onclick = resetTeams; teamHeader.appendChild(btn); }
+</script>
+</body>
+</html>
